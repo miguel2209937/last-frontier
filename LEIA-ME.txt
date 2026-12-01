@@ -1,0 +1,17 @@
+LAST FRONTIER — Etapa 1 (protótipo web)
+
+Como executar:
+1. Extraia o ZIP.
+2. Abra a pasta no VS Code.
+3. Inicie um servidor local (recomendado: extensão Live Server) e abra index.html.
+   Também pode usar `python -m http.server 8000` na pasta e visitar http://localhost:8000.
+4. É necessária conexão com a internet para carregar Three.js pelo CDN.
+
+Controles PC: WASD, mouse, Espaço, Shift, Ctrl, V, Esc.
+Celular: joystick à esquerda; arraste a área direita para olhar; botões à direita.
+
+O que está implementado: cena 3D procedural, floresta, clareira/caminho, posto de pesquisa, personagem placeholder 3D, movimentação, pulo, corrida, agachamento, alternância 1ª/3ª pessoa, controles touch, menus, pausa e qualidade gráfica.
+
+Limitações conhecidas desta etapa: personagem usa malha procedural e animação simples (não captura de movimento); cenário é gerado proceduralmente e não é um mapa artístico final; colisões são aproximadas e não há colisão detalhada de câmera em todos os objetos; não há salvamento, áudio, combate, inventário, missões ou multiplayer. A opção Sair informa que a aba deve ser fechada, pois navegadores não permitem fechar livremente a própria aba.
+
+Observação: este é um protótipo inicial, não um jogo comercial final. O navegador precisa suportar WebGL e permitir módulos ES.

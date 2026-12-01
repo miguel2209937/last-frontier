@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LAST FRONTIER — Floresta de Éden</title>
+<style>
+:root{--glass:rgba(9,18,20,.78);--line:rgba(220,240,225,.22);--text:#edf5e9;--accent:#b8d69b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b18;color:var(--text);font-family:Arial,Helvetica,sans-serif}
+canvas{display:block}button{font:600 14px Arial;color:var(--text);background:rgba(25,42,35,.92);border:1px solid var(--line);padding:12px 18px;border-radius:7px;cursor:pointer}button:hover{background:#405b45}button:active{transform:scale(.98)}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}#topline{position:absolute;top:16px;left:16px;font-size:12px;letter-spacing:2px;color:#dcebd2;text-shadow:0 2px 5px #000}
+#camLabel{position:absolute;top:16px;right:16px;padding:9px 12px;background:var(--glass);border:1px solid var(--line);border-radius:6px;font-size:12px}
+#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #e9f4dc;border-radius:50%;transform:translate(-50%,-50%);opacity:.8}
+#hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-size:12px;background:var(--glass);padding:8px 12px;border-radius:5px;color:#d8e4d1;white-space:nowrap}
+#menu,#pause,#settings{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,rgba(5,12,11,.86),rgba(5,12,11,.45)),radial-gradient(ellipse at 70% 35%,rgba(76,105,69,.34),transparent 55%);z-index:5}
+.panel{width:min(440px,calc(100% - 32px));padding:34px;background:rgba(7,15,14,.88);border:1px solid var(--line);box-shadow:0 20px 80px #0008;backdrop-filter:blur(10px);border-radius:10px}
+h1{font-size:clamp(34px,8vw,58px);letter-spacing:5px;margin:0 0 8px;font-weight:800}h1 span{color:var(--accent)}.sub{font-size:12px;letter-spacing:3px;color:#bdcdb5;margin-bottom:28px}
+.menuBtns{display:grid;gap:10px}.menuBtns button{width:100%;text-align:left;padding:15px 18px;letter-spacing:1px}.small{font-size:12px;line-height:1.6;color:#aab9a6;margin-top:18px}
+#pause,#settings{display:none;background:rgba(3,8,7,.72)}#settings label{display:block;margin:18px 0 7px;font-size:13px;color:#cbd9c5}select,input[type=range]{width:100%}select{padding:10px;background:#1b2b24;color:white;border:1px solid var(--line);border-radius:5px}
+#mobile{display:none;position:fixed;inset:0;z-index:3;pointer-events:none}.stick{position:absolute;left:24px;bottom:28px;width:124px;height:124px;border:1px solid #ffffff55;border-radius:50%;background:#09120d66;pointer-events:auto;touch-action:none}.knob{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:#dbe9d0aa;border:1px solid #fff8}
+#lookArea{position:absolute;right:0;top:0;width:60%;height:70%;pointer-events:auto;touch-action:none}
+.mobileBtns{position:absolute;right:18px;bottom:22px;display:grid;grid-template-columns:repeat(2,58px);gap:8px;pointer-events:auto}.mobileBtns button{width:58px;height:48px;padding:4px;background:#102019c9;font-size:11px}
+#toast{position:fixed;top:58px;left:50%;transform:translateX(-50%);padding:8px 12px;background:#101b18d9;border:1px solid var(--line);border-radius:5px;font-size:12px;display:none;z-index:8}
+@media(max-width:700px){#mobile{display:block}#hint{bottom:165px;font-size:10px}.panel{padding:25px}#topline{font-size:10px}}
+</style>
+</head>
+<body>
+<div id="menu"><div class="panel"><h1>LAST <span>FRONTIER</span></h1><div class="sub">FLORESTA DE ÉDEN · PROTÓTIPO 01</div><div class="menuBtns"><button id="play">▶ &nbsp; JOGAR</button><button id="openSettings">⚙ &nbsp; CONFIGURAÇÕES</button><button id="exit">✕ &nbsp; SAIR / VOLTAR</button></div><div class="small">Uma fronteira desconhecida. Um mundo esperando para ser explorado.<br>Protótipo de movimentação e exploração — versão inicial.</div></div></div>
+<div id="pause"><div class="panel"><h1 style="font-size:34px">PAUSADO</h1><div class="sub">A FLORESTA ESPERA</div><div class="menuBtns"><button id="resume">CONTINUAR</button><button id="pauseSettings">CONFIGURAÇÕES</button><button id="toMenu">MENU PRINCIPAL</button></div></div></div>
+<div id="settings"><div class="panel"><h1 style="font-size:30px">CONFIGURAÇÕES</h1><label for="quality">Qualidade gráfica</label><select id="quality"><option value="high">Alta</option><option value="medium" selected>Média</option><option value="low">Baixa</option></select><label for="sensitivity">Sensibilidade da câmera</label><input id="sensitivity" type="range" min=".5" max="2.5" step=".1" value="1"><div class="menuBtns" style="margin-top:22px"><button id="closeSettings">VOLTAR</button></div><div class="small">Qualidade altera sombras e densidade de renderização. Em celulares, use qualidade baixa ou média.</div></div></div>
+<div id="hud"><div id="topline">LAST FRONTIER <span style="opacity:.6">/ EDEN</span></div><div id="camLabel">CÂMERA: TERCEIRA PESSOA · V</div><div id="crosshair"></div><div id="hint">WASD mover · Mouse olhar · Espaço pular · Shift correr · Ctrl agachar · V câmera · Esc pausar</div></div>
+<div id="mobile"><div id="lookArea"></div><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="mobileBtns"><button id="mJump">PULAR</button><button id="mRun">CORRER</button><button id="mCrouch">AGACHAR</button><button id="mCam">CÂMERA</button><button id="mPause">PAUSAR</button></div></div>
+<div id="toast"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+let scene,camera,renderer,player,body,head,legs=[],arms=[],world=[],obstacles=[],clock=new THREE.Clock();
+let started=false,paused=true,firstPerson=false,run=false,crouch=false,grounded=true,vy=0,yaw=0,pitch=-.12,move={x:0,z:0},keys={},sensitivity=1,quality='medium',walkTime=0;
+const menu=$('menu'),pauseUI=$('pause'),settingsUI=$('settings'),hud=$('hud'),mobile=$('mobile');
+function mat(color,rough=.9){return new THREE.MeshStandardMaterial({color,roughness:rough})}
+function addMesh(g,m,x,y,z,parent=scene){let o=new THREE.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x9aafaa);scene.fog=new THREE.FogExp2(0x9aafaa,.012);
+ camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+ const hemi=new THREE.HemisphereLight(0xd9e9ed,0x34442c,2.0);scene.add(hemi);
+ const sun=new THREE.DirectionalLight(0xffe7c1,2.1);sun.position.set(-45,70,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
+ // Terrain and natural path
+ const ground=addMesh(new THREE.PlaneGeometry(260,260,1,1),mat(0x40543a));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
+ const path=addMesh(new THREE.PlaneGeometry(9,100),mat(0x756448));path.rotation.x=-Math.PI/2;path.position.set(0,.015,-35);path.receiveShadow=true;
+ // Terrain undulations as low mounds
+ for(let i=0;i<30;i++){let x=(Math.random()-.5)*180,z=(Math.random()-.5)*180;if(Math.abs(x)<7&&z<15&&z>-85)continue;let r=2+Math.random()*6;let mound=addMesh(new THREE.SphereGeometry(r,10,7),mat(i%2?0x3e5336:0x4b5d3e),x,-r*.72,z);mound.scale.y=.28;mound.receiveShadow=true;}
+ // Forest trees
+ const trunkMat=mat(0x493629),leafMats=[mat(0x263f2d),mat(0x304b32),mat(0x3b5637)];
+ function tree(x,z,s){let group=new THREE.Group();group.position.set(x,0,z);group.scale.setScalar(s);scene.add(group);
+ let trunk=addMesh(new THREE.CylinderGeometry(.22,.42,5,7),trunkMat,0,2.5,0,group);trunk.castShadow=true;
+ for(let j=0;j<3;j++){let crown=addMesh(new THREE.ConeGeometry(2.1-j*.22,3.5,7),leafMats[(Math.random()*3)|0],0,4.5+j*1.55,0,group);crown.castShadow=true;}
+ obstacles.push({x,z,r:.8*s});}
+ for(let i=0;i<240;i++){let x=(Math.random()-.5)*170,z=(Math.random()-.5)*170;if(Math.abs(x)<10&&z<18&&z>-85)continue;tree(x,z,.65+Math.random()*1.05);}
+ // Rocks
+ for(let i=0;i<70;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.abs(x)<7&&z<10&&z>-80)continue;let r=.35+Math.random()*1.2;let rock=addMesh(new THREE.DodecahedronGeometry(r,0),mat(0x62675b),x,r*.45,z);rock.scale.y=.65;rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;rock.receiveShadow=true;obstacles.push({x,z,r:r*.8});}
+ // Research outpost in distant clearing
+ const hut=new THREE.Group();hut.position.set(3,0,-72);scene.add(hut);
+ let base=addMesh(new THREE.BoxGeometry(9,3.5,6),mat(0x777c70),0,1.75,0,hut);base.castShadow=true;base.receiveShadow=true;
+ let roof=addMesh(new THREE.ConeGeometry(6.5,2.2,4),mat(0x343d39),0,4.6,0,hut);roof.rotation.y=Math.PI/4;roof.castShadow=true;
+ let door=addMesh(new THREE.BoxGeometry(1.3,2.3,.12),mat(0x292e2b),0,1.15,3.06,hut);
+ for(let i=0;i<2;i++){let win=addMesh(new THREE.BoxGeometry(1.5,1,.12),new THREE.MeshStandardMaterial({color:0x8ba8a2,metalness:.3,roughness:.25}),-2.7+i*5.4,2.1,3.06,hut);}
+ // Small antenna
+ let pole=addMesh(new THREE.CylinderGeometry(.06,.06,5,6),mat(0x424c48),4,6.5,-1,hut);pole.rotation.z=.12;
+ // Fern-like foliage clumps
+ for(let i=0;i<300;i++){let x=(Math.random()-.5)*140,z=(Math.random()-.5)*140;if(Math.abs(x)<6&&z<8&&z>-75)continue;let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);for(let j=0;j<5;j++){let leaf=addMesh(new THREE.ConeGeometry(.13,.9,4),mat(j%2?0x557044:0x71864a),Math.cos(j*1.25)*.32,.42,Math.sin(j*1.25)*.32,g);leaf.rotation.z=(Math.random()-.5)*.65;leaf.rotation.x=(Math.random()-.5)*.55;}}
+ // Player rig
+ player=new THREE.Group();scene.add(player);player.position.set(0,0,5);
+ const skin=mat(0xb98e6c),cloth=mat(0x3b5148),pants=mat(0x29332e),boot=mat(0x252522);
+ body=addMesh(new THREE.CapsuleGeometry(.43,.85,4,8),cloth,0,1.45,0,player);body.castShadow=true;
+ head=addMesh(new THREE.SphereGeometry(.27,12,10),skin,0,2.35,0,player);head.castShadow=true;
+ let backpack=addMesh(new THREE.BoxGeometry(.58,.75,.28),mat(0x514a35),0,1.55,-.42,player);
+ for(let side of [-1,1]){
+  let leg=new THREE.Group();leg.position.set(side*.19,.95,0);player.add(leg);let lm=addMesh(new THREE.CapsuleGeometry(.16,.65,3,7),pants,0,-.36,0,leg);lm.castShadow=true;legs.push(leg);
+  let arm=new THREE.Group();arm.position.set(side*.52,1.85,0);player.add(arm);let am=addMesh(new THREE.CapsuleGeometry(.13,.62,3,7),cloth,0,-.34,0,arm);am.castShadow=true;arms.push(arm);
+  addMesh(new THREE.BoxGeometry(.32,.16,.48),boot,side*.19,.12,.08,player);
+ }
+ player.visible=true;
+ // Ambient particles
+ const dustGeo=new THREE.BufferGeometry(),pts=[];for(let i=0;i<240;i++)pts.push((Math.random()-.5)*90,Math.random()*15-1,(Math.random()-.5)*90);dustGeo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));let dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xd7d9a7,size:.045,transparent:true,opacity:.35}));scene.add(dust);
+ applyQuality();updateCamera();animate();
+}
+function applyQuality(){if(!renderer)return;let q=quality;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='high'?1.7:q==='medium'?1.25:1));renderer.shadowMap.enabled=q!=='low';scene.traverse(o=>{if(o.isMesh&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters?.radialSegments){/* geometry remains low-poly by design */}});renderer.setSize(innerWidth,innerHeight);}
+function updateCamera(){if(!player)return;let target=player.position.clone().add(new THREE.Vector3(0,crouch?1.35:1.65,0));let dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));if(firstPerson){camera.position.copy(target).add(new THREE.Vector3(0,.48,0));camera.lookAt(camera.position.clone().add(dir.multiplyScalar(10)));player.visible=false;}else{let desired=target.clone().add(dir.clone().multiplyScalar(-6.2));desired.y+=1.4;let ray=new THREE.Raycaster(target,desired.clone().sub(target).normalize(),0,6.2);let hits=ray.intersectObjects(scene.children,true).filter(h=>{let o=h.object;while(o){if(o===player)return false;o=o.parent;}return true;});let dist=6.2;if(hits.length)dist=Math.max(1.1,hits[0].distance-.35);camera.position.copy(target).add(dir.clone().multiplyScalar(-dist));camera.position.y+=1.4;camera.lookAt(target);player.visible=true;}}
+function toggleCam(){firstPerson=!firstPerson;$('camLabel').textContent='CÂMERA: '+(firstPerson?'PRIMEIRA':'TERCEIRA')+' PESSOA · V';updateCamera();}
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1500)}
+function collides(nx,nz){for(const o of obstacles){let dx=nx-o.x,dz=nz-o.z;if(dx*dx+dz*dz<(o.r+.42)**2)return true;}return false;}
+function jump(){if(grounded&&!paused){vy=7.2;grounded=false;}}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&!paused){
+ let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)+move.z,right=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x;
+ let len=Math.hypot(forward,right);if(len>1){forward/=len;right/=len;}
+ let speed=crouch?2:run?7.3:4.2;let dx=(Math.sin(yaw)*forward+Math.cos(yaw)*right)*speed*dt,dz=(Math.cos(yaw)*forward-Math.sin(yaw)*right)*speed*dt;
+ let nx=player.position.x+dx,nz=player.position.z+dz;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;
+ vy-=18*dt;player.position.y+=vy*dt;if(player.position.y<=0){player.position.y=0;vy=0;grounded=true;}
+ if(len>.05){player.rotation.y=Math.atan2(dx,dz);walkTime+=dt*(run?13:8);legs[0].rotation.x=Math.sin(walkTime)*.65*(crouch?.45:1);legs[1].rotation.x=-Math.sin(walkTime)*.65*(crouch?.45:1);arms[0].rotation.x=-Math.sin(walkTime)*.48;arms[1].rotation.x=Math.sin(walkTime)*.48;}else{legs.forEach(l=>l.rotation.x*=.8);arms.forEach(a=>a.rotation.x*=.8);}
+ body.scale.y=crouch?.78:1;updateCamera();
+ }renderer.render(scene,camera);}
+function begin(){started=true;paused=false;menu.style.display='none';pauseUI.style.display='none';settingsUI.style.display='none';hud.style.display='block';if(innerWidth>700)renderer.domElement.requestPointerLock?.();toast('Explore a Floresta de Éden');}
+function pause(){if(!started)return;paused=true;pauseUI.style.display='flex';document.exitPointerLock?.();}
+$('play').onclick=begin;$('resume').onclick=()=>{paused=false;pauseUI.style.display='none';if(innerWidth>700)renderer.domElement.requestPointerLock?.();};
+$('exit').onclick=()=>toast('Para sair, feche esta aba do navegador.');$('toMenu').onclick=()=>{paused=true;started=false;pauseUI.style.display='none';hud.style.display='none';menu.style.display='flex';document.exitPointerLock?.();};
+function openSettings(){settingsUI.style.display='flex';} $('openSettings').onclick=openSettings;$('pauseSettings').onclick=openSettings;
+$('closeSettings').onclick=()=>{settingsUI.style.display='none';if(started&&paused)pauseUI.style.display='flex';else if(!started)menu.style.display='flex';};
+$('quality').onchange=e=>{quality=e.target.value;applyQuality();};$('sensitivity').oninput=e=>sensitivity=+e.target.value;
+$('mCam').onclick=toggleCam;$('mJump').onclick=jump;$('mRun').onpointerdown=()=>run=true;$('mRun').onpointerup=()=>run=false;$('mRun').onpointercancel=()=>run=false;$('mCrouch').onclick=()=>{crouch=!crouch;};$('mPause').onclick=pause;
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump();}if(e.code==='KeyV')toggleCam();if(e.code==='ShiftLeft'||e.code==='ShiftRight')run=true;if(e.code==='ControlLeft'||e.code==='ControlRight')crouch=true;if(e.code==='Escape'&&started&&!paused)pause();});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')run=false;if(e.code==='ControlLeft'||e.code==='ControlRight')crouch=false;});
+renderer?.domElement?.addEventListener('click',()=>{if(started&&!paused&&innerWidth>700&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer?.domElement&&!paused){yaw-=e.movementX*.002*sensitivity;pitch-=e.movementY*.002*sensitivity;pitch=THREE.MathUtils.clamp(pitch,-1.15,.65);}});
+let look=$('lookArea'),touchLook=null;look.addEventListener('pointerdown',e=>{if(!started||paused)return;touchLook={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId);});look.addEventListener('pointermove',e=>{if(!touchLook||paused)return;let dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;yaw-=dx*.006*sensitivity;pitch=THREE.MathUtils.clamp(pitch-dy*.005*sensitivity,-1.15,.65);touchLook={x:e.clientX,y:e.clientY};});look.addEventListener('pointerup',()=>touchLook=null);look.addEventListener('pointercancel',()=>touchLook=null);
+let stick=$('stick'),knob=$('knob'),stickId=null;function stickMove(e){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=43,l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max;}knob.style.transform=`translate(${dx}px,${dy}px)`;move.x=dx/max;move.z=-dy/max;}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e);});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e);});function resetStick(){stickId=null;move={x:0,z:0};knob.style.transform='translate(0,0)';}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+addEventListener('resize',()=>{if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyQuality();});
+init();
+</script>
+</body></html>
